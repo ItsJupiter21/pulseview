@@ -134,6 +134,7 @@ Device::Device(shared_ptr<sigrok::Configurable> configurable, bool scope_control
 		case SR_CONF_TRIGGER_SOURCE:
 		case SR_CONF_TRIGGER_SLOPE:
 		case SR_CONF_COUPLING:
+		case SR_CONF_RANGE:
 		case SR_CONF_CLOCK_EDGE:
 		case SR_CONF_DATA_SOURCE:
 		case SR_CONF_EXTERNAL_CLOCK_SOURCE:
