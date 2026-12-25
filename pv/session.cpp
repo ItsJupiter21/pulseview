@@ -1331,19 +1331,28 @@ void Session::sample_thread_proc(function<void (const QString)> error_handler)
 	try {
 		device_->start();
 	} catch (Error& e) {
-		error_handler(e.what());
+		if (e.result == SR_ERR_DATA)
+			error_handler(tr("The device failed its self-test: it sends shifted data, "
+				"and repairing it did not work. Unplug it, plug it back in and "
+				"choose it again."));
+		else
+			error_handler(e.what());
 		return;
 	}
 
 	set_capture_state(device_->session()->trigger() ?
 		AwaitingTrigger : Running);
 
+	bool data_doubtful = false;
 	try {
 		device_->run();
 	} catch (Error& e) {
-		error_handler(e.what());
-		set_capture_state(Stopped);
-		return;
+		if (e.result != SR_ERR_DATA) {
+			error_handler(e.what());
+			set_capture_state(Stopped);
+			return;
+		}
+		data_doubtful = true; // The recording is complete, but may be wrong
 	} catch (QString& e) {
 		error_handler(e);
 		set_capture_state(Stopped);
@@ -1371,6 +1380,11 @@ void Session::sample_thread_proc(function<void (const QString)> error_handler)
 		error_handler(tr("Out of memory, acquisition stopped."));
 	else
 		Q_EMIT capture_finished();
+
+	if (data_doubtful)
+		error_handler(tr("Don't trust this recording: the device passed its self-test "
+			"before it, but not after it. Record again: the device is tested and "
+			"repaired first."));
 }
 
 void Session::free_unused_memory()
